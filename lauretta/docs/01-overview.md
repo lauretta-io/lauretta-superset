@@ -21,6 +21,10 @@ Superset keeps all of these in its own **metadata database** (Postgres, in the `
 container). That database is separate from the databases your charts query.
 
 Access is role-based (Flask-AppBuilder): `Admin`, `Alpha`, `Gamma` and custom roles.
+Unlike upstream, Gamma here reads every dataset (`all_datasource_access`, added by
+`LaurettaSecurityManager` in `docker/pythonpath_dev/lauretta_audit.py`), so a Gamma user
+sees every published dashboard. `superset init` keeps the grant. For access limited to
+some data, give those users a custom role instead of Gamma.
 
 ## What the fork changes
 
