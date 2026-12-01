@@ -59,7 +59,7 @@ ca.pem          the CA chain from item 3, PEM
   "search_base": "DC=corp,DC=example,DC=local",
   "groups": {
     "CN=Superset Admins,OU=Groups,DC=corp,DC=example,DC=local": ["Admin"],
-    "CN=Superset Users,OU=Groups,DC=corp,DC=example,DC=local": ["Gamma", "<your data-access role>"]
+    "CN=Superset Users,OU=Groups,DC=corp,DC=example,DC=local": ["Gamma"]
   }
 }
 ```
@@ -80,7 +80,8 @@ sudo sh -c 'umask 027; cat > /etc/lauretta-superset/ldap/bind_password' && \
 ```
 
 Roles named in `groups` must exist in Superset (built-in or created under Settings → List
-Roles). `Gamma` alone shows no data: add the role that grants dataset access.
+Roles). `Gamma` reads every dataset in this fork ([01](01-overview.md)); map a group to a
+custom role instead when its users should see only some data.
 
 ## 3. Check from the node, then from the container
 

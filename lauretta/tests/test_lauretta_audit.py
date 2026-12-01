@@ -27,6 +27,7 @@ import logging
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import lauretta_audit as la
@@ -975,12 +976,20 @@ class PostgresTest(unittest.TestCase):
         event.listen(self.engine, "before_cursor_execute", _sql)
         self.addCleanup(event.remove, self.engine, "before_cursor_execute", _sql)
         record = {
-            "event_time": la.datetime.now(la.timezone.utc), "category": "auth",
-            "action": "auth.login", "outcome": "failure", "key_id": "k", "row_hmac": "h",
+            "event_time": la.datetime.now(la.timezone.utc),
+            "category": "auth",
+            "action": "auth.login",
+            "outcome": "failure",
+            "key_id": "k",
+            "row_hmac": "h",
         }
         with self.engine.begin() as conn:
             la._insert(conn, [dict(record), dict(record)])
-        inserts = [x for x in seen if x.lstrip().upper().startswith(f"INSERT INTO {la.TABLE_NAME.upper()}")]
+        inserts = [
+            x
+            for x in seen
+            if x.lstrip().upper().startswith(f"INSERT INTO {la.TABLE_NAME.upper()}")
+        ]
         self.assertEqual(len(inserts), 2, seen)
         self.assertFalse([x for x in inserts if "RETURNING" in x.upper()], inserts)
         self.assertEqual(self.count(la.TABLE_NAME), 2)
@@ -1084,6 +1093,39 @@ class NodeTest(unittest.TestCase):
             self.assertEqual(la._node_name(), "superset-ha-b")
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(la._node_name(), la.socket.gethostname())
+
+
+class GammaRoleTest(unittest.TestCase):
+    @staticmethod
+    def _pvm(permission: str, view_menu: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            permission=SimpleNamespace(name=permission),
+            view_menu=SimpleNamespace(name=view_menu),
+        )
+
+    def setUp(self) -> None:
+        # The role rules read only class constants, so no app or __init__ is needed.
+        self.sm = object.__new__(la.security_manager_class())
+
+    def test_gamma_reads_all_datasets(self) -> None:
+        pvm = self._pvm("all_datasource_access", "all_datasource_access")
+        self.assertTrue(self.sm._is_gamma_pvm(pvm))
+
+    def test_upstream_gamma_rules_unchanged(self) -> None:
+        self.assertTrue(self.sm._is_gamma_pvm(self._pvm("can_read", "Dashboard")))
+        for pvm in (
+            self._pvm("all_database_access", "all_database_access"),
+            self._pvm("all_query_access", "all_query_access"),
+            self._pvm("can_write", "Dataset"),
+            self._pvm("can_sqllab", "Superset"),
+            self._pvm("datasource_access", "[db].[t](id:1)"),
+        ):
+            self.assertFalse(self.sm._is_gamma_pvm(pvm), pvm)
+
+    def test_other_roles_unchanged(self) -> None:
+        pvm = self._pvm("all_datasource_access", "all_datasource_access")
+        self.assertFalse(self.sm._is_sql_lab_pvm(pvm))
+        self.assertFalse(self.sm._is_public_pvm(pvm))
 
 
 if __name__ == "__main__":

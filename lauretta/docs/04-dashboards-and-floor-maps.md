@@ -274,8 +274,9 @@ Superset data access:
   served with `Cache-Control: private, no-cache`, so browsers revalidate (cheap, by
   ETag) and the check runs on every view.
 - **Upload** needs `can_write` on `Chart` and access to at least one dataset (what it
-  takes to build a Floor Map chart); otherwise `403`. Gamma has `can_write` on `Chart`,
-  so a Gamma user with no data access cannot upload, but one with a dataset can.
+  takes to build a Floor Map chart); otherwise `403`. Gamma has `can_write` on `Chart`
+  and, in this fork, every dataset, so every Gamma user can upload. A custom role
+  without data access cannot.
 
 Admin can read every floor and image and can upload. The user that renders reports
 and thumbnails (`ALERT_REPORTS_EXECUTORS` / `THUMBNAIL_EXECUTORS`) needs access to the

@@ -348,11 +348,30 @@ _SQL_CLIENTS_MAX = 2000
 # ---------------------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------------------
+# (permission, view menu) pairs added to the built-in Gamma role. Upstream Gamma has
+# no data access, and Superset lists a published dashboard only to users who can read
+# at least one of its datasets, so a Gamma-only user sees no dashboards at all.
+GAMMA_EXTRA_PVMS = frozenset({("all_datasource_access", "all_datasource_access")})
+
+
+class _GammaRule:
+    """Mixin for the security manager: Gamma also gets GAMMA_EXTRA_PVMS.
+
+    `superset init` rebuilds Gamma's permissions from `_is_gamma_pvm` and drops
+    anything else, so a grant made in the UI is lost and this one is kept.
+    """
+
+    def _is_gamma_pvm(self, pvm: Any) -> bool:
+        if (pvm.permission.name, pvm.view_menu.name) in GAMMA_EXTRA_PVMS:
+            return True
+        return super()._is_gamma_pvm(pvm)  # type: ignore[misc]
+
+
 def security_manager_class() -> type:
     """CUSTOM_SECURITY_MANAGER: Superset's manager plus login auditing."""
     from superset.security import SupersetSecurityManager
 
-    class LaurettaSecurityManager(SupersetSecurityManager):
+    class LaurettaSecurityManager(_GammaRule, SupersetSecurityManager):
         def auth_user_db(self, username: str, password: str) -> Any:
             user = super().auth_user_db(username, password)
             _audit_login(self, "db", username, user)
